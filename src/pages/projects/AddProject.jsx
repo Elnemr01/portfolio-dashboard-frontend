@@ -2,19 +2,32 @@ import { useFormik } from 'formik'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import client from '@/api/axios'
 import toast from 'react-hot-toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import Pagination from '@/components/pagination/Pagination'
+
+const buildFormData = (values) => {
+    const formData = new FormData();
+    formData.append('title', values.title);
+    formData.append('subtitle', values.subtitle);
+    values.description.forEach((desc) => formData.append('description', desc));
+    formData.append('status', values.status);
+    values.skills.forEach((skillId) => formData.append('skills', skillId));
+    formData.append('github', values.github);
+    formData.append('live', values.live);
+    values.images.forEach((image) => formData.append('images', image));
+    return formData;
+}
 
 const AddProject = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
     const [page,setPage]=useState(1);
-
-    const id = location.state?.id;
-    const data = location.state?.data;
-    const edit = location.state?.edit;
+    console.log(location.state)
+    const id= location?.state?.id;
+    const data = location?.state?.data;
+    const edit = location?.state?.edit;
 
     const { data: skillsList, isLoading: skillsLoading } = useQuery({
         queryKey: ['skills', page],
@@ -24,7 +37,9 @@ const AddProject = () => {
 
     const { mutate: addProject, isPending } = useMutation({
         mutationKey: ['addProject'],
-        mutationFn: async (values) => await client.post('/api/projects', values),
+        mutationFn: async (values) => await client.post('/api/projects', buildFormData(values), {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        }),
 
         onSuccess: () => {
             toast.success('Project added successfully')
@@ -38,7 +53,9 @@ const AddProject = () => {
     // edit project
     const { mutate: editProject, isPending: editPending } = useMutation({
         mutationKey: ['editProject'],
-        mutationFn: async (values) => await client.patch(`/api/projects/${id}`, values),
+        mutationFn: async (values) => await client.patch(`/api/projects/${id}`, buildFormData(values), {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        }),
 
         onSuccess: () => {
             toast.success('Project edited successfully')
@@ -57,7 +74,8 @@ const AddProject = () => {
             status: data.status || 'completed',
             skills: data.skills?.map((s) => s._id || s) || [],
             github: data.github || '',
-            live: data.live || ''
+            live: data.live || '',
+            images: []
         } : {
             title: '',
             subtitle: '',
@@ -65,7 +83,8 @@ const AddProject = () => {
             status: 'completed',
             skills: [],
             github: '',
-            live: ''
+            live: '',
+            images: []
         },
         onSubmit: (values) => {
             if (edit) {
@@ -106,6 +125,29 @@ const AddProject = () => {
         } else {
             formik.setFieldValue('skills', [...current, skillId]);
         }
+    }
+
+    // images handler
+    const handleImagesChange = (e) => {
+        const picked = Array.from(e.target.files || []);
+        const combined = [...formik.values.images];
+        picked.forEach((file) => {
+            const exists = combined.some(
+                (f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+            );
+            if (!exists) combined.push(file);
+        });
+        if (combined.length > 10) {
+            toast.error('You can upload a maximum of 10 images');
+            formik.setFieldValue('images', combined.slice(0, 10));
+        } else {
+            formik.setFieldValue('images', combined);
+        }
+        e.target.value = '';
+    }
+
+    const removeImage = (index) => {
+        formik.setFieldValue('images', formik.values.images.filter((_, i) => i !== index));
     }
 
     return (
@@ -213,7 +255,45 @@ const AddProject = () => {
                             </select>
                         </div>
 
-                        
+                        <div>
+                            <label htmlFor="images" className="block text-sm font-medium text-gray-700 mb-1">
+                                Images
+                            </label>
+                            <input
+                                id="images"
+                                name="images"
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={handleImagesChange}
+                                className="w-full text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+                            />
+                            <p className="mt-1 text-xs text-gray-500">JPG, PNG or WEBP · max 10 images · 5MB each · select again to add more</p>
+                            {formik.values.images.length > 0 && (
+                                <ul className="mt-2 space-y-1">
+                                    {formik.values.images.map((file, index) => (
+                                        <li
+                                            key={`${file.name}-${file.lastModified}-${index}`}
+                                            className="flex items-center justify-between gap-2 text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-1.5"
+                                        >
+                                            <span className="truncate">{file.name}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeImage(index)}
+                                                className="shrink-0 text-red-600 hover:text-red-500 text-xs font-medium"
+                                            >
+                                                Remove
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            {edit && data.images?.length > 0 && (
+                                <p className="mt-1 text-xs text-amber-600">
+                                    Uploading new images will replace the project's existing images.
+                                </p>
+                            )}
+                        </div>
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">

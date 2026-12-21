@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import client from '@/api/axios'
 import toast from 'react-hot-toast'
@@ -31,13 +31,6 @@ const Projects = () => {
         }
     })
 
-    const statusColors = useMemo(() => ({
-        completed: 'bg-green-100 text-green-800',
-        'in-progress': 'bg-yellow-100 text-yellow-800',
-        planned: 'bg-gray-100 text-gray-800',
-        default: 'bg-gray-100 text-gray-800',
-    }), [])
-
     if (isLoading) return <div className="p-8 text-center">Loading projects...</div>
     if (isError) return <div className="p-8 text-center text-red-600">Error loading projects</div>
 
@@ -59,85 +52,45 @@ const Projects = () => {
 
                 <div className="bg-white rounded-lg shadow overflow-hidden">
                     <div className="divide-y divide-gray-200">
-                        {projects?.data?.projects.map((project) => (
-                            <div key={project._id} className="px-6 py-4 flex items-start justify-between hover:bg-gray-50">
-                                <div className="flex items-start gap-4">
-
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="font-medium text-gray-900">{project.title}</h3>
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[project.status] || statusColors.default}`}>
-                                                {project.status}
-                                            </span>
-                                        </div>
+                        {projects?.data?.projects.map((project) => {
+                            const imageCount = project.images?.length || 0
+                            return (
+                                <div key={project._id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50">
+                                    <div className="min-w-0">
+                                        <Link
+                                            to={`/projects/${project._id}`}
+                                            className="font-medium text-gray-900 hover:text-indigo-600"
+                                        >
+                                            {project.title}
+                                        </Link>
 
                                         {project.subtitle && (
                                             <p className="text-sm text-gray-500 mt-0.5">{project.subtitle}</p>
                                         )}
 
-                                        {project.description?.length > 0 && (
-                                            <ul className="mt-1 text-sm text-gray-600 list-disc list-inside">
-                                                {project.description.map((desc, i) => (
-                                                    <li key={i}>{desc}</li>
-                                                ))}
-                                            </ul>
-                                        )}
+                                        <p className="text-xs text-gray-400 mt-1">
+                                            {imageCount} image{imageCount === 1 ? '' : 's'}
+                                        </p>
+                                    </div>
 
-                                        {project.skills?.length > 0 && (
-                                            <div className="flex flex-wrap gap-1.5 mt-2">
-                                                {project.skills.map((skill) => (
-                                                    <span
-                                                        key={skill._id}
-                                                        className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700"
-                                                    >
-                                                        {skill.skillName}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        <div className="flex gap-4 mt-2">
-                                            {project.github && (
-                                                <a
-                                                    href={project.github}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-xs text-indigo-600 hover:text-indigo-500 font-medium"
-                                                >
-                                                    GitHub ↗
-                                                </a>
-                                            )}
-                                            {project.live && (
-                                                <a
-                                                    href={project.live}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-xs text-indigo-600 hover:text-indigo-500 font-medium"
-                                                >
-                                                    Live ↗
-                                                </a>
-                                            )}
-                                        </div>
+                                    <div className="btns flex gap-2 shrink-0">
+                                        <button
+                                            onClick={() => deleteProject(project._id)}
+                                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
+                                        >
+                                            {isPending && variables === project._id ? 'deleting' : 'delete'}
+                                        </button>
+                                        <Link
+                                            state={{ id: project._id, data: project, edit: true }}
+                                            to={`/add-project`}
+                                            className="p-2 text-blue-600 rounded-lg cursor-pointer transition-colors"
+                                        >
+                                            Edit
+                                        </Link>
                                     </div>
                                 </div>
-
-                                <div className="btns flex gap-2 shrink-0">
-                                    <button
-                                        onClick={() => deleteProject(project._id)}
-                                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
-                                    >
-                                        {isPending && variables === project._id ? 'deleting' : 'delete'}
-                                    </button>
-                                    <Link
-                                        state={{ id: project._id, data: project, edit: true }}
-                                        to={`/add-project`}
-                                        className="p-2 text-blue-600 rounded-lg cursor-pointer transition-colors"
-                                    >
-                                        Edit
-                                    </Link>
-                                </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
                     <Pagination response={projects} page={page} setFun={setPage} name="projects" />
                 </div>
