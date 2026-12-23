@@ -1,11 +1,9 @@
 import { useFormik } from 'formik'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import client from '@/api/axios'
-import toast from 'react-hot-toast'
-import { useMutation } from '@tanstack/react-query'
+import { Link, useLocation } from 'react-router-dom'
+import { useAddExperience } from '@/hooks/experiences/useAddExperience'
+import { useEditExperience } from '@/hooks/experiences/useEditExperience'
 
 const AddExperience = () => {
-    const navigate = useNavigate();
     const myLocation = useLocation();
 
     const id = myLocation.state?.id;
@@ -13,32 +11,10 @@ const AddExperience = () => {
     const edit = myLocation.state?.edit;
 
 
-    const { mutate: addExperience, isPending } = useMutation({
-        mutationKey: ['addExperience'],
-        mutationFn: async (values) => await client.post('/api/experiences', values),
-
-        onSuccess: () => {
-            toast.success('Experience added successfully')
-            navigate('/experiences')
-        },
-        onError: () => {
-            toast.error('Failed to add experience')
-        }
-    })
+    const { mutate: addExperience, isPending } = useAddExperience()
 
     // edit experience
-    const { mutate: editExperience, isPending: editPending } = useMutation({
-        mutationKey: ['editExperience'],
-        mutationFn: async (values) => await client.patch(`/api/experiences/${id}`, values),
-
-        onSuccess: () => {
-            toast.success('Experience edited successfully')
-            navigate('/experiences')
-        },
-        onError: () => {
-            toast.error('Failed to edit experience')
-        }
-    })
+    const { mutate: editExperience, isPending: editPending } = useEditExperience(id)
 
 
     const formik = useFormik({

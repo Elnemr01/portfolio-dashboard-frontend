@@ -1,39 +1,16 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
-import client from '@/api/axios'
-
-const statusColors = {
-    completed: 'bg-green-100 text-green-800',
-    'in-progress': 'bg-yellow-100 text-yellow-800',
-    planned: 'bg-gray-100 text-gray-800',
-}
+import { Link, useParams } from 'react-router-dom'
+import { statusColors } from '@/constants/constants'
+import { useProject } from '@/hooks/projects/useProject'
+import { useDeleteProjectAndNavigate } from '@/hooks/projects/useDeleteProjectAndNavigate'
 
 const ProjectDetails = () => {
     const { id } = useParams()
-    const navigate = useNavigate()
-    const queryClient = useQueryClient()
 
-    const { data: response, isLoading, isError } = useQuery({
-        queryKey: ['project', id],
-        queryFn: async () => await client.get(`/api/projects/${id}`).then(res => res.data),
-    })
+    const { data: response, isLoading, isError } = useProject(id)
 
     const project = response?.data ?? response
 
-    const { mutate: deleteProject, isPending } = useMutation({
-        mutationKey: ['deleteProject'],
-        mutationFn: async () => await client.delete(`/api/projects/${id}`),
-
-        onSuccess: () => {
-            toast.success('Project deleted successfully')
-            queryClient.invalidateQueries(['projects'])
-            navigate('/projects')
-        },
-        onError: () => {
-            toast.error('Failed to delete project')
-        }
-    })
+    const { mutate: deleteProject, isPending } = useDeleteProjectAndNavigate(id)
 
     if (isLoading) return <div className="p-8 text-center">Loading project...</div>
     if (isError || !project) return <div className="p-8 text-center text-red-600">Error loading project</div>

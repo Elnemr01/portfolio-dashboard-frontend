@@ -1,70 +1,27 @@
 import { useFormik } from 'formik'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import client from '@/api/axios'
+import { Link, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Pagination from '@/components/pagination/Pagination'
-
-const buildFormData = (values) => {
-    const formData = new FormData();
-    formData.append('title', values.title);
-    formData.append('subtitle', values.subtitle);
-    values.description.forEach((desc) => formData.append('description', desc));
-    formData.append('status', values.status);
-    values.skills.forEach((skillId) => formData.append('skills', skillId));
-    formData.append('github', values.github);
-    formData.append('live', values.live);
-    values.images.forEach((image) => formData.append('images', image));
-    return formData;
-}
+import { statusOptions } from '@/constants/constants'
+import { useSkills } from '@/hooks/skills/useSkills'
+import { useAddProject } from '@/hooks/projects/useAddProject'
+import { useEditProject } from '@/hooks/projects/useEditProject'
 
 const AddProject = () => {
-    const navigate = useNavigate();
     const location = useLocation();
 
     const [page,setPage]=useState(1);
-    console.log(location.state)
     const id= location?.state?.id;
     const data = location?.state?.data;
     const edit = location?.state?.edit;
 
-    const { data: skillsList, isLoading: skillsLoading } = useQuery({
-        queryKey: ['skills', page],
-        queryFn: async () => await client.get(`/api/skills?page=${page}`).then(res => res.data),
-    })
+    const { data: skillsList, isLoading: skillsLoading } = useSkills(page)
 
-
-    const { mutate: addProject, isPending } = useMutation({
-        mutationKey: ['addProject'],
-        mutationFn: async (values) => await client.post('/api/projects', buildFormData(values), {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        }),
-
-        onSuccess: () => {
-            toast.success('Project added successfully')
-            navigate('/projects')
-        },
-        onError: () => {
-            toast.error('Failed to add project')
-        }
-    })
+    const { mutate: addProject, isPending } = useAddProject()
 
     // edit project
-    const { mutate: editProject, isPending: editPending } = useMutation({
-        mutationKey: ['editProject'],
-        mutationFn: async (values) => await client.patch(`/api/projects/${id}`, buildFormData(values), {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        }),
-
-        onSuccess: () => {
-            toast.success('Project edited successfully')
-            navigate('/projects')
-        },
-        onError: () => {
-            toast.error('Failed to edit project')
-        }
-    })
+    const { mutate: editProject, isPending: editPending } = useEditProject(id)
 
     const formik = useFormik({
         initialValues: edit ? {
@@ -72,19 +29,23 @@ const AddProject = () => {
             subtitle: data.subtitle || '',
             description: data.description?.length ? data.description : [''],
             status: data.status || 'completed',
+            priority: data.priority ?? 0,
             skills: data.skills?.map((s) => s._id || s) || [],
             github: data.github || '',
             live: data.live || '',
-            images: []
+            images: [],
+            removedImageIds: []
         } : {
             title: '',
             subtitle: '',
             description: [''],
             status: 'completed',
+            priority: 0,
             skills: [],
             github: '',
             live: '',
-            images: []
+            images: [],
+            removedImageIds: []
         },
         onSubmit: (values) => {
             if (edit) {
@@ -95,11 +56,11 @@ const AddProject = () => {
         }
     })
 
-    const statusOptions = useMemo(() => [
-        { value: 'completed', label: 'Completed' },
-        { value: 'in-progress', label: 'In Progress' },
-        { value: 'planned', label: 'Planned' }
-    ], []);
+    const existingImages = edit && data.images?.length
+        ? data.images.filter((image) => !formik.values.removedImageIds.includes(image.publicId))
+        : [];
+
+    const maxNewImages = Math.max(0, 10 - existingImages.length);
 
     // description array handlers
     const handleDescriptionChange = (index, value) => {
@@ -137,9 +98,9 @@ const AddProject = () => {
             );
             if (!exists) combined.push(file);
         });
-        if (combined.length > 10) {
-            toast.error('You can upload a maximum of 10 images');
-            formik.setFieldValue('images', combined.slice(0, 10));
+        if (combined.length > maxNewImages) {
+            toast.error(`You can upload a maximum of 10 images (${maxNewImages} new allowed)`);
+            formik.setFieldValue('images', combined.slice(0, maxNewImages));
         } else {
             formik.setFieldValue('images', combined);
         }
@@ -148,6 +109,11 @@ const AddProject = () => {
 
     const removeImage = (index) => {
         formik.setFieldValue('images', formik.values.images.filter((_, i) => i !== index));
+    }
+
+    // existing image removal handler (edit mode)
+    const removeExistingImage = (publicId) => {
+        formik.setFieldValue('removedImageIds', [...formik.values.removedImageIds, publicId]);
     }
 
     return (
@@ -235,30 +201,78 @@ const AddProject = () => {
                             </button>
                         </div>
 
-                        <div>
-                            <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-                                Status
-                            </label>
-                            <select
-                                id="status"
-                                name="status"
-                                value={formik.values.status}
-                                onChange={formik.handleChange}
-                                onBlur={formik.handleBlur}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors bg-white"
-                            >
-                                {statusOptions.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                    </option>
-                                ))}
-                            </select>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                                    Status
+                                </label>
+                                <select
+                                    id="status"
+                                    name="status"
+                                    value={formik.values.status}
+                                    onChange={formik.handleChange}
+                                    onBlur={formik.handleBlur}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors bg-white"
+                                >
+                                    {statusOptions.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-1">
+                                    Priority
+                                </label>
+                                <input
+                                    id="priority"
+                                    name="priority"
+                                    type="number"
+                                    min="0"
+                                    required
+                                    value={formik.values.priority}
+                                    onChange={formik.handleChange}
+                                    onBlur={formik.handleBlur}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors"
+                                    placeholder="0"
+                                />
+                                <p className="mt-1 text-xs text-gray-500">Number used to order projects · defaults to 0</p>
+                            </div>
                         </div>
 
                         <div>
                             <label htmlFor="images" className="block text-sm font-medium text-gray-700 mb-1">
                                 Images
                             </label>
+                            {edit && existingImages.length > 0 && (
+                                <div className="mb-3">
+                                    <p className="text-xs text-gray-500 mb-2">Current images ({existingImages.length})</p>
+                                    <div className="flex flex-wrap gap-3">
+                                        {existingImages.map((image) => (
+                                            <div key={image.publicId} className="relative w-20">
+                                                <img
+                                                    src={image.url}
+                                                    alt="Project"
+                                                    className="w-20 h-20 object-cover rounded-lg border border-gray-200"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeExistingImage(image.publicId)}
+                                                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center hover:bg-red-700 transition-colors"
+                                                    aria-label="Delete image"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        Images marked for deletion are removed when you save.
+                                    </p>
+                                </div>
+                            )}
                             <input
                                 id="images"
                                 name="images"
@@ -266,7 +280,8 @@ const AddProject = () => {
                                 multiple
                                 accept="image/jpeg,image/png,image/webp"
                                 onChange={handleImagesChange}
-                                className="w-full text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+                                disabled={maxNewImages === 0}
+                                className="w-full text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 disabled:opacity-50"
                             />
                             <p className="mt-1 text-xs text-gray-500">JPG, PNG or WEBP · max 10 images · 5MB each · select again to add more</p>
                             {formik.values.images.length > 0 && (
@@ -287,11 +302,6 @@ const AddProject = () => {
                                         </li>
                                     ))}
                                 </ul>
-                            )}
-                            {edit && data.images?.length > 0 && (
-                                <p className="mt-1 text-xs text-amber-600">
-                                    Uploading new images will replace the project's existing images.
-                                </p>
                             )}
                         </div>
 

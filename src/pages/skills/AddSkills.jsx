@@ -1,45 +1,20 @@
 import { useFormik } from 'formik'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import client from '@/api/axios'
-import toast from 'react-hot-toast'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { skillCategories } from '@/constants/constants'
+import { useAddSkill } from '@/hooks/skills/useAddSkill'
+import { useEditSkill } from '@/hooks/skills/useEditSkill'
 
 const AddSkills = () => {
-    const navigate = useNavigate();
     const location=useLocation();
 
     const id=location.state?.id;
     const data=location.state?.data;
     const edit=location.state?.edit;
 
-    const {mutate:addSkill ,isPending} = useMutation({
-        mutationKey:['addSkill'],
-        mutationFn: async (values) => await client.post('/api/skills', values),
+    const {mutate:addSkill ,isPending} = useAddSkill()
 
-        onSuccess: () => {
-            toast.success('Skill added successfully')
-            navigate('/skills')
-        },
-        onError: () => {
-            toast.error('Failed to add skill')
-        }
-    })
-
-
-    // edit skill 
-    const {mutate:editkill ,isPending :editPending} = useMutation({
-        mutationKey:['editkill'],
-        mutationFn: async (values) => await client.patch(`/api/skills/${id}`, values),
-
-        onSuccess: () => {
-            toast.success('Skill edited successfully')
-            navigate('/skills')
-        },
-        onError: () => {
-            toast.error('Failed to edit skill')
-        }
-    })
+    // edit skill
+    const {mutate:editkill ,isPending :editPending} = useEditSkill(id)
 
     const formik = useFormik({
         initialValues: edit ? {
@@ -59,12 +34,6 @@ const AddSkills = () => {
             }
         }
     })
-
-    const categories = useMemo(()=> [
-        { value: 'frontend', label: 'Frontend' },
-        { value: 'backend', label: 'Backend' },
-        { value: 'other', label: 'Other' }
-    ],[]);
 
     return (
         <div className="min-h-screen bg-gray-50 py-12">
@@ -111,7 +80,7 @@ const AddSkills = () => {
                                 onBlur={formik.handleBlur}
                                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors bg-white"
                             >
-                                {categories.map((cat) => (
+                                {skillCategories.map((cat) => (
                                     <option key={cat.value} value={cat.value}>
                                         {cat.label}
                                     </option>

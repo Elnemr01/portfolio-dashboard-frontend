@@ -1,40 +1,17 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import client from '@/api/axios'
-import toast from 'react-hot-toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Pagination from '@/components/pagination/Pagination'
+import { categoryColors } from '@/constants/constants'
+import { useSkills } from '@/hooks/skills/useSkills'
+import { useDeleteSkill } from '@/hooks/skills/useDeleteSkill'
 
 const Skills = () => {
-    
+
     const [page, setPage] = useState(1)
-    const {data: skills ,isLoading, isError}=useQuery({
-        queryKey: ['skills',page],
-        queryFn: async () => await client.get(`/api/skills?page=${page}`).then(res => res.data),
-    })
+    const {data: skills ,isLoading, isError}=useSkills(page)
 
     // delete skill
-        const queryClient = useQueryClient()
-        const {mutate:deleteSkill ,isPending , variables} = useMutation({
-            mutationKey:['deleteSkill'],
-            mutationFn: async (id) => await client.delete(`/api/skills/${id}`),
-    
-            onSuccess: () => {
-                toast.success('Skill deleted successfully')
-                queryClient.invalidateQueries(['skills'])
-            },
-            onError: () => {
-                toast.error('Failed to delete skill')
-            }
-        })
-    
-
-    const categoryColors = useMemo(() => ({
-        frontend: 'bg-blue-100 text-blue-800',
-        backend: 'bg-green-100 text-green-800',
-        devops: 'bg-yellow-100 text-yellow-800',
-        default: 'bg-gray-100 text-gray-800',
-    }), [])
+    const {mutate:deleteSkill ,isPending , variables} = useDeleteSkill()
 
     if (isLoading) return <div className="p-8 text-center">Loading skills...</div>
     if (isError) return <div className="p-8 text-center text-red-600">Error loading skills</div>
@@ -57,7 +34,7 @@ const Skills = () => {
 
                 <div className="bg-white rounded-lg shadow overflow-hidden">
                         <>
-            
+
 
                             <div className="divide-y divide-gray-200">
                                 {skills?.data?.skills.map((skill) => (

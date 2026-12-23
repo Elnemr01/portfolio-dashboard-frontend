@@ -1,35 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import client from '@/api/axios'
-import toast from 'react-hot-toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Pagination from '@/components/pagination/Pagination'
+import { useProjects } from '@/hooks/projects/useProjects'
+import { useDeleteProject } from '@/hooks/projects/useDeleteProject'
 
 const Projects = () => {
     const [page, setPage] = useState(1)
-    const { data: projects, isLoading, isError } = useQuery({
-        queryKey: ['projects',page],
-        queryFn: async () => await client.get(`/api/projects?page=${page}`).then(res => res.data),
-    })
-    
-    
-
-
+    const { data: projects, isLoading, isError } = useProjects(page)
 
     // delete project
-    const queryClient = useQueryClient()
-    const { mutate: deleteProject, isPending, variables } = useMutation({
-        mutationKey: ['deleteProject'],
-        mutationFn: async (id) => await client.delete(`/api/projects/${id}`),
-
-        onSuccess: () => {
-            toast.success('Project deleted successfully')
-            queryClient.invalidateQueries(['projects'])
-        },
-        onError: () => {
-            toast.error('Failed to delete project')
-        }
-    })
+    const { mutate: deleteProject, isPending, variables } = useDeleteProject()
 
     if (isLoading) return <div className="p-8 text-center">Loading projects...</div>
     if (isError) return <div className="p-8 text-center text-red-600">Error loading projects</div>

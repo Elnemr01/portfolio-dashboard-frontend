@@ -1,24 +1,8 @@
-    import client from '@/api/axios';
-import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
 import { useFormik } from 'formik'
-import toast from 'react-hot-toast';
-    import { useNavigate } from 'react-router-dom'
+import { useLogin } from '@/hooks/auth/useLogin'
 
-    const Login = () => {
-    const navigate = useNavigate();
-    const {mutate: login,isPending}=useMutation({
-        mutationKey:['login'],
-        mutationFn: async (data)=> client.post("/api/access",data),
-        onSuccess: ()=>{
-            toast.success('Login successful');
-            localStorage.setItem('access', 'loggedin');
-            navigate('/', { replace: true });
-        },
-        onError: (error)=>{
-            toast.error('Login failed');
-        }
-    })
+const Login = () => {
+    const {mutate: login,isPending}=useLogin()
 
     const formik = useFormik({
         initialValues: {

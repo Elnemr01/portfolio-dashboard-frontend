@@ -1,6 +1,4 @@
-import React from 'react'
-
-const Pagination = ({response, page,setFun,name}) => {
+const Pagination = ({response, page,setFun}) => {
     return (
         <div className="butns flex justify-between mt-2 p-4">
             {<button onClick={()=> setFun(old => old-1)} type="button" 

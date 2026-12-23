@@ -1,31 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import client from '@/api/axios'
-import toast from 'react-hot-toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Pagination from '@/components/pagination/Pagination'
+import { useExperiences } from '@/hooks/experiences/useExperiences'
+import { useDeleteExperience } from '@/hooks/experiences/useDeleteExperience'
 
 const Experiences = () => {
     const [page,setPage]= useState(1);
-    const { data: experiences, isLoading, isError } = useQuery({
-        queryKey: ['experiences',page],
-        queryFn: async () => await client.get(`/api/experiences?page=${page}`).then(res => res.data),
-    })
+    const { data: experiences, isLoading, isError } = useExperiences(page)
 
     // delete experience
-    const queryClient = useQueryClient()
-    const { mutate: deleteExperience, isPending, variables } = useMutation({
-        mutationKey: ['deleteExperience'],
-        mutationFn: async (id) => await client.delete(`/api/experiences/${id}`),
-
-        onSuccess: () => {
-            toast.success('Experience deleted successfully')
-            queryClient.invalidateQueries(['experiences'])
-        },
-        onError: () => {
-            toast.error('Failed to delete experience')
-        }
-    })
+    const { mutate: deleteExperience, isPending, variables } = useDeleteExperience()
 
     if (isLoading) return <div className="p-8 text-center">Loading experiences...</div>
     if (isError) return <div className="p-8 text-center text-red-600">Error loading experiences</div>
@@ -71,7 +55,7 @@ const Experiences = () => {
                                         )}
 
                                         {experience.location  && (
-                                            <p className="text-sm text-gray-500 mt-1">
+                                            <p className="text-sm text-gray-600 mt-1">
                                                 📍 {experience.location}
                                             </p>
                                         )}

@@ -1,16 +1,9 @@
-import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { HOME_ROUTES } from '@/constants/constants'
 
 
 const Home = () => {
-    const routes = useMemo(()=> [
-      { path: '/projects', label: 'View Projects', description: 'Browse and manage all projects' },
-      { path: '/add-project', label: 'Add Project', description: 'Create a new project entry' },
-      { path: '/experiences', label: 'View Experiences', description: 'Browse and manage all experiences' },
-      { path: '/add-experience', label: 'Add Experience', description: 'Create a new experience entry' },
-      { path: '/skills', label: 'View Skills', description: 'Browse and manage all skills' },
-      { path: '/add-skill', label: 'Add Skill', description: 'Create a new skill entry' },
-    ], [])
+    const routes = HOME_ROUTES
 
   return (
     <div className="min-h-screen bg-gray-50">
