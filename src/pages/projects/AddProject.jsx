@@ -98,12 +98,7 @@ const AddProject = () => {
             );
             if (!exists) combined.push(file);
         });
-        if (combined.length > maxNewImages) {
-            toast.error(`You can upload a maximum of 10 images (${maxNewImages} new allowed)`);
-            formik.setFieldValue('images', combined.slice(0, maxNewImages));
-        } else {
-            formik.setFieldValue('images', combined);
-        }
+        formik.setFieldValue('images', combined);
         e.target.value = '';
     }
 
@@ -280,7 +275,7 @@ const AddProject = () => {
                                 multiple
                                 accept="image/jpeg,image/png,image/webp"
                                 onChange={handleImagesChange}
-                                disabled={maxNewImages === 0}
+                                // disabled={maxNewImages === 0}
                                 className="w-full text-sm text-gray-500 file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 disabled:opacity-50"
                             />
                             <p className="mt-1 text-xs text-gray-500">JPG, PNG or WEBP · max 10 images · 5MB each · select again to add more</p>
